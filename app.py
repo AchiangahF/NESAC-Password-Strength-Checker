@@ -1,40 +1,30 @@
 import random
 import string
 from flask import Flask, jsonify, request
+from zxcvbn import zxcvbn
 
 app = Flask(__name__)
 
 def generate_password(length=12):
     """generates a password of a given length"""
     characters = string.ascii_letters + string.digits + "!@#$%^&*().,"
-   return ''.join(random.choice(characters) for _ in range(length))
+    return ''.join(random.choice(characters) for _ in range(length))
 
 
 def evaluate_strength(password):
     """Evaluates the strength of a given password"""
-    score=0
-    if llen(password) >= 8:
-        score += 1
-
-    if any(c.isupper() for c in password):
-        score += 1
-
-    if any(c.islower() for c in password):
-        score += 1
-
-    if any(c.isdigit() for c in password):
-        score += 1
-
-    if any(c in "!@#$%^&*().," () for c in password):
-        score += 1
-
-
-    if score <=2:
-        return "WEAK"
-    elif score <=4:
-        return "MEDIUM"
-    else:
-        return "STRONG"
+    result = zxcvbn(password)
+    score = result['score']
+    
+    strength_map = {
+        0: "VERY_WEAK",
+        1: "WEAK",
+        2: "FAIR",
+        3: "GOOD",
+        4: "STRONG"
+    }
+    
+    return strength_map[score]
     
 
 
@@ -64,7 +54,7 @@ def check():
     if not data or 'password' not in data:
 
         return jsonify({
-            "status": "error"
+            "status": "error",
             "message": "Missing 'password'field in JSON body"
 
         }), 400
@@ -73,12 +63,10 @@ def check():
     strength = evaluate_strength(password)
 
     return jsonify({
-        "status": "success"
-        "password": password
+        "status": "success",
+        "password": password,
         "strength": strength
     }), 200
 
 if __name__ == "__main__":
     app.run(debug=True, port=5000)
-
-
